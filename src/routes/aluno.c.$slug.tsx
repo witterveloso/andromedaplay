@@ -5,22 +5,34 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 
 import { Button } from "@/components/ui/button";
-import {
-  ChevronLeft,
-  LogOut,
-  PlayCircle,
-  Eye,
-  Lock,
-  Link as LinkIcon,
-  ExternalLink,
-} from "lucide-react";
-import { VideoPlayer, type VideoProgressData } from "@/lib/video-player";
+import { ChevronLeft, LogOut, Eye } from "lucide-react";
+import { VideoPlayer, type VideoProgressData, type VideoProvider } from "@/lib/video-player";
 import { CommunityHub } from "@/components/community/community-hub";
-import { LessonMaterials } from "@/components/student/lesson-materials";
-import { LessonCatalog } from "@/components/student/lesson-catalog";
+import { AvatarMenu } from "@/components/student/avatar-menu";
+import { StudentShell } from "@/components/student/v2/student-shell";
+import {
+  CourseOverview,
+  ExternalLesson,
+  LessonRoom,
+  flatten,
+  useCourseProgress,
+  type CourseLike,
+  type RoomModule,
+} from "@/components/student/v2/course-view";
+import { myCoursesQuery } from "@/components/student/v2/use-student-dashboard";
+import studentCss from "@/components/student/v2/student-v2.css?url";
 import { useLessonSession } from "@/hooks/use-lesson-session";
 
 export const Route = createFileRoute("/aluno/c/$slug")({
+  head: () => ({
+    links: [
+      { rel: "stylesheet", href: studentCss },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
+      },
+    ],
+  }),
   component: StudentCourse,
   validateSearch: (s: Record<string, unknown>): { preview?: 1; lesson?: string } => ({
     ...(s.preview === "1" || s.preview === 1 || s.preview === true ? { preview: 1 as const } : {}),
@@ -34,18 +46,27 @@ function StudentCourse() {
   const isPreview = search.preview === 1;
   const { user, signOut, loading, session } = useAuth();
   const navigate = useNavigate();
-  // A link can open a lesson directly (?lesson=<id>), e.g. "Continuar aula" on the student home.
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(search.lesson ?? null);
-  useEffect(() => {
-    if (search.lesson) setActiveLessonId(search.lesson);
-  }, [search.lesson]);
+  // The open lesson lives in the address (?lesson=<id>): links from the student home open it
+  // directly, and the browser's back button returns to the course.
+  const activeLessonId = search.lesson ?? null;
+  const selectLesson = useCallback(
+    (id: string | null) => {
+      navigate({
+        to: "/aluno/c/$slug",
+        params: { slug },
+        search: { ...(isPreview ? { preview: 1 as const } : {}), ...(id ? { lesson: id } : {}) },
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [navigate, slug, isPreview],
+  );
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !session) navigate({ to: "/login" });
   }, [loading, session, navigate]);
 
-  const { data: course } = useQuery({
+  const { data: course, isLoading: courseLoading } = useQuery({
     queryKey: ["course-slug", slug],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -223,13 +244,120 @@ function StudentCourse() {
     );
   }, [activeLessonId, course?.id, qc, upsertProgress, user?.id]);
 
+  const prog = useCourseProgress(course?.id, user?.id);
+  const { data: myCourses } = useQuery(myCoursesQuery(user?.id));
+  const communitySlug = myCourses?.find((c) => c.course_type === "community")?.slug ?? null;
+
   if (!course) {
-    return <div className="p-8 text-muted-foreground">Curso não disponível.</div>;
+    return (
+      <div className="sx">
+        <div className="sx-empty">
+          {courseLoading || loading ? (
+            <div className="sx-spin" />
+          ) : (
+            <p className="sx-mono" style={{ color: "var(--mut)", fontSize: 12 }}>
+              Curso não disponível.
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
 
-  const activeLesson =
-    modules?.flatMap((m) => m.lessons).find((l) => l.id === activeLessonId) ??
-    modules?.[0]?.lessons?.[0];
+  const activeLesson = modules?.flatMap((m) => m.lessons).find((l) => l.id === activeLessonId);
+
+  if (course.course_type !== "community") {
+    const roomModules = (modules ?? []) as unknown as RoomModule[];
+    const roomCourse = course as unknown as CourseLike;
+    const flatInfo = activeLesson
+      ? flatten(roomModules).find((l) => l.id === activeLesson.id)
+      : undefined;
+    const hasVideo =
+      activeLesson &&
+      (activeLesson.video_url ||
+        activeLesson.youtube_url ||
+        activeLesson.video_embed ||
+        activeLesson.video_id);
+    const player = !activeLesson ? null : activeLesson.video_provider === "external_link" &&
+      (activeLesson.video_url || activeLesson.youtube_url) ? (
+      <ExternalLesson url={(activeLesson.video_url || activeLesson.youtube_url) as string} />
+    ) : hasVideo ? (
+      <VideoPlayer
+        key={activeLesson.id}
+        title={activeLesson.title}
+        config={{
+          provider: (activeLesson.video_provider as VideoProvider | null) ?? "youtube",
+          url: activeLesson.video_url,
+          externalId: activeLesson.video_id,
+          embed: activeLesson.video_embed,
+          legacyYoutubeUrl: activeLesson.youtube_url,
+        }}
+        onProgress={handleProgress}
+        onEnded={handleEnded}
+      />
+    ) : (
+      <div className="empty sx-mono">Aula sem vídeo configurado.</div>
+    );
+
+    return (
+      <StudentShell active="courses" communitySlug={communitySlug}>
+        <div className="sx-top">
+          <nav className="sx-crumb sx-mono" aria-label="Você está em">
+            {isPreview ? (
+              <Link to="/expert/preview">← Painel</Link>
+            ) : (
+              <Link to="/aluno" preload="render">
+                ← Meus cursos
+              </Link>
+            )}
+            <span className="sep">/</span>
+            {activeLesson ? (
+              <>
+                <button type="button" className="hide-m" onClick={() => selectLesson(null)}>
+                  {course.title}
+                </button>
+                <span className="sep hide-m">/</span>
+                <span className="cur">{flatInfo?.label ?? "Aula"}</span>
+              </>
+            ) : (
+              <span className="cur">{course.title}</span>
+            )}
+          </nav>
+          <AvatarMenu />
+        </div>
+
+        {isPreview && (
+          <div className="sx-preview sx-mono">
+            <Eye size={14} />
+            <span>
+              Modo preview
+              {course.status !== "published" &&
+                ` · ${course.status === "draft" ? "rascunho" : course.status}: alunos ainda não veem este conteúdo`}
+            </span>
+            <Link to="/expert/preview">Voltar ao painel</Link>
+          </div>
+        )}
+
+        {activeLesson ? (
+          <LessonRoom
+            course={roomCourse}
+            modules={roomModules}
+            lesson={activeLesson as unknown as RoomModule["lessons"][number]}
+            prog={prog}
+            player={player}
+            onSelect={selectLesson}
+          />
+        ) : (
+          <CourseOverview
+            course={roomCourse}
+            modules={roomModules}
+            prog={prog}
+            onSelect={selectLesson}
+          />
+        )}
+      </StudentShell>
+    );
+  }
   const activeChannel = channels?.find((c) => c.id === activeChannelId);
   const hasContent = (modules?.length ?? 0) > 0 || (channels?.length ?? 0) > 0;
   const pinnedPosts = (channelPosts ?? []).filter((p: any) => p.is_pinned);
@@ -295,149 +423,7 @@ function StudentCourse() {
         </div>
       </header>
 
-      {course.course_type === "community" ? (
-        <CommunityHub course={course} channels={channels ?? []} isPreview={isPreview} />
-      ) : (
-        <>
-          {/* Hero do curso */}
-          {!activeLessonId && (
-            <section className="relative w-full overflow-hidden" style={{ minHeight: "70vh" }}>
-              <div
-                className="absolute inset-0 animate-ken-burns"
-                style={
-                  course.cover_url
-                    ? {
-                        backgroundImage: `url(${course.cover_url})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: "center",
-                      }
-                    : {
-                        background: `linear-gradient(135deg, ${course.primary_color ?? "#4f46e5"}, ${course.accent_color ?? "#1e1e5a"})`,
-                      }
-                }
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a1a] via-[#0a0a1a]/70 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a1a] via-[#0a0a1a]/30 to-transparent" />
-              <div className="absolute top-1/3 left-1/4 w-[600px] h-[600px] bg-[#4f46e5]/20 rounded-full blur-[150px] animate-indigo-pulse" />
-              <div
-                className="relative max-w-7xl mx-auto px-6 md:px-12 flex flex-col justify-end pb-16 pt-32"
-                style={{ minHeight: "70vh" }}
-              >
-                <span className="bg-[#4f46e5] text-[10px] font-bold px-2.5 py-1 rounded uppercase tracking-[0.2em] w-fit mb-4 shadow-[0_0_20px_rgba(79,70,229,0.5)]">
-                  Formação
-                </span>
-                <h1 className="font-cinema-display text-5xl md:text-7xl font-extrabold tracking-tighter leading-[0.95] max-w-3xl drop-shadow-2xl">
-                  {(course.title ?? "").toUpperCase()}
-                </h1>
-                {course.description && (
-                  <p className="mt-5 text-white/80 text-lg max-w-2xl leading-relaxed">
-                    {course.description}
-                  </p>
-                )}
-                {modules?.[0]?.lessons?.[0] && (
-                  <div className="flex gap-3 mt-7">
-                    <button
-                      onClick={() => setActiveLessonId(modules[0].lessons[0].id)}
-                      className="px-8 py-4 bg-white text-[#0a0a1a] font-bold rounded-xl flex items-center gap-2 hover:bg-white/90 hover:scale-[1.03] active:scale-95 transition-all"
-                    >
-                      <PlayCircle className="h-5 w-5" /> Continuar
-                    </button>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-
-          {/* Player ativo */}
-          {activeLessonId && activeLesson && (
-            <section className="px-4 md:px-12 pt-24 pb-8 max-w-4xl mx-auto">
-              {activeLesson.video_provider === "external_link" &&
-              (activeLesson.video_url || activeLesson.youtube_url) ? (
-                <div className="rounded-2xl border border-[#1e1e5a] bg-gradient-to-br from-[#141432] to-[#0f0f24] p-10 md:p-14 text-center shadow-2xl shadow-black/50">
-                  <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4f46e5]/20 border border-[#4f46e5]/40 mb-5">
-                    <LinkIcon className="h-6 w-6 text-[#a5b4fc]" />
-                  </div>
-                  <h3 className="font-cinema-display text-xl md:text-2xl font-bold tracking-tight mb-2">
-                    Acesse o conteúdo desta aula
-                  </h3>
-                  <p className="text-white/60 text-sm mb-6 max-w-md mx-auto">
-                    Esta aula leva você a um conteúdo externo. Clique no botão abaixo para abrir em
-                    uma nova aba.
-                  </p>
-                  <a
-                    href={(activeLesson.video_url || activeLesson.youtube_url) as string}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[#0a0a1a] font-bold rounded-xl hover:bg-white/90 hover:scale-[1.03] active:scale-95 transition-all"
-                  >
-                    <ExternalLink className="h-5 w-5" /> Acessar conteúdo
-                  </a>
-                </div>
-              ) : (
-                <div className="rounded-2xl overflow-hidden border border-[#1e1e5a] shadow-2xl shadow-black/50">
-                  {activeLesson.video_url ||
-                  activeLesson.youtube_url ||
-                  activeLesson.video_embed ||
-                  activeLesson.video_id ? (
-                    <VideoPlayer
-                      title={activeLesson.title}
-                      config={{
-                        provider: (activeLesson.video_provider as any) ?? "youtube",
-                        url: activeLesson.video_url,
-                        externalId: activeLesson.video_id,
-                        embed: activeLesson.video_embed,
-                        legacyYoutubeUrl: activeLesson.youtube_url,
-                      }}
-                      onProgress={handleProgress}
-                      onEnded={handleEnded}
-                    />
-                  ) : (
-                    <div className="p-16 text-center bg-[#141432]">Aula sem vídeo configurado.</div>
-                  )}
-                </div>
-              )}
-              <div className="mt-3 flex items-center gap-2 text-[11px] text-white/40 bg-white/5 border border-white/5 rounded-lg px-3 py-2 w-fit">
-                <Lock className="h-3 w-3" />
-                <span>Conteúdo exclusivo para alunos. Compartilhamento não autorizado.</span>
-              </div>
-              <div className="mt-5">
-                <h2 className="font-cinema-display text-2xl font-bold tracking-tight">
-                  {activeLesson.title}
-                </h2>
-                {activeLesson.description && (
-                  <p className="text-white/70 mt-2 leading-relaxed">{activeLesson.description}</p>
-                )}
-              </div>
-              {activeLesson.extra_info && (
-                <section className="mt-8 rounded-xl border border-[#1e1e5a] bg-[#0f0f24] p-5">
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-white/60 mb-3">
-                    Informações adicionais
-                  </h3>
-                  <div className="text-white/85 leading-relaxed whitespace-pre-wrap text-sm">
-                    {activeLesson.extra_info}
-                  </div>
-                </section>
-              )}
-              <LessonMaterials lessonId={activeLesson.id} />
-            </section>
-          )}
-
-          {/* Catálogo de aulas */}
-          <div className="relative z-20 -mt-12 pb-24 max-w-[100vw] overflow-x-hidden">
-            <LessonCatalog
-              course={course as any}
-              modules={(modules ?? []) as any}
-              activeLessonId={activeLesson?.id ?? null}
-              studentId={user?.id ?? null}
-              onSelect={(id) => {
-                setActiveChannelId(null);
-                setActiveLessonId(id);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-            />
-          </div>
-        </>
-      )}
+      <CommunityHub course={course} channels={channels ?? []} isPreview={isPreview} />
     </div>
   );
 }

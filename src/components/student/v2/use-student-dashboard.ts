@@ -104,8 +104,9 @@ function localDay(iso: string) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function useStudentDashboard(userId: string | undefined) {
-  const coursesQ = useQuery({
+// The student's active courses; shared by the home and the course page (same cache).
+export function myCoursesQuery(userId: string | undefined) {
+  return {
     enabled: !!userId,
     queryKey: ["my-courses", userId],
     staleTime: 60_000,
@@ -123,7 +124,11 @@ export function useStudentDashboard(userId: string | undefined) {
       }
       return Array.from(byId.values());
     },
-  });
+  };
+}
+
+export function useStudentDashboard(userId: string | undefined) {
+  const coursesQ = useQuery(myCoursesQuery(userId));
 
   const courses = coursesQ.data;
   const courseIds = useMemo(() => (courses ?? []).map((c) => c.id), [courses]);
