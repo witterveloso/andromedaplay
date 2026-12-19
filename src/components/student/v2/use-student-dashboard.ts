@@ -15,6 +15,12 @@ export type Course = {
   cover_position: string | null;
   primary_color: string | null;
   accent_color: string | null;
+  // Card options (may be missing until the migration runs).
+  poster_url?: string | null;
+  card_art_mode?: string | null;
+  card_show_title?: boolean | null;
+  card_badge?: string | null;
+  home_card_aspect?: string | null;
 };
 
 type LessonRow = {

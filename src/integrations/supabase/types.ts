@@ -354,6 +354,11 @@ export type Database = {
           card_aspect_community: string
           card_aspect_custom: string | null
           card_aspect_video: string
+          card_art_mode: string
+          card_badge: string | null
+          card_show_title: boolean
+          home_card_aspect: string
+          poster_url: string | null
           course_type: Database["public"]["Enums"]["course_type"]
           cover_fit: string
           cover_position: string
@@ -400,6 +405,11 @@ export type Database = {
           card_aspect_community?: string
           card_aspect_custom?: string | null
           card_aspect_video?: string
+          card_art_mode?: string
+          card_badge?: string | null
+          card_show_title?: boolean
+          home_card_aspect?: string
+          poster_url?: string | null
           course_type?: Database["public"]["Enums"]["course_type"]
           cover_fit?: string
           cover_position?: string
@@ -446,6 +456,11 @@ export type Database = {
           card_aspect_community?: string
           card_aspect_custom?: string | null
           card_aspect_video?: string
+          card_art_mode?: string
+          card_badge?: string | null
+          card_show_title?: boolean
+          home_card_aspect?: string
+          poster_url?: string | null
           course_type?: Database["public"]["Enums"]["course_type"]
           cover_fit?: string
           cover_position?: string

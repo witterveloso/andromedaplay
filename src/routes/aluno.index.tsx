@@ -7,9 +7,9 @@ import { useAuth } from "@/hooks/use-auth";
 import { AvatarMenu } from "@/components/student/avatar-menu";
 import { StudentShell } from "@/components/student/v2/student-shell";
 import { CourseArt } from "@/components/student/v2/course-art";
+import { CourseBg, CoursePoster, posterFrame } from "@/components/student/v2/course-card";
 import studentCss from "@/components/student/v2/student-v2.css?url";
 import {
-  coverStyle,
   courseColor,
   useStudentDashboard,
   type Course,
@@ -39,24 +39,6 @@ function greeting() {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const two = (n: number) => String(n).padStart(2, "0");
-
-// Background of a course: its cover when it has one, otherwise its own generated sky.
-function CourseBg({
-  course,
-  shape,
-  className = "bg",
-}: {
-  course: Course | undefined;
-  shape: "wide" | "poster" | "square";
-  className?: string;
-}) {
-  if (course?.cover_url) return <span className={className} style={coverStyle(course)} />;
-  return (
-    <span className={className}>
-      <CourseArt seed={course?.id ?? "andromeda"} color={courseColor(course)} shape={shape} />
-    </span>
-  );
-}
 
 function SectionHead({ n, title, aside }: { n: number; title: string; aside?: React.ReactNode }) {
   return (
@@ -631,42 +613,21 @@ function Posters({ n, summaries }: { n: number; summaries: CourseSummary[] }) {
       />
       <div className="sx-posters">
         {summaries.map((s, k) => {
-          const community = s.course.course_type === "community";
+          const frame = posterFrame(s.course.home_card_aspect);
           return (
             <Link
               key={s.course.id}
               to="/aluno/c/$slug"
               params={{ slug: s.course.slug }}
-              className="sx-poster"
+              className={frame.className}
+              style={frame.style}
             >
-              <CourseBg course={s.course} shape="poster" />
-              <span className="shade" />
-              <span className="k sx-mono">
-                {two(k + 1)} / {community ? "Comunidade" : "Curso"}
-              </span>
-              <span className="ttl">{s.course.title}</span>
-              {community ? (
-                <span className="pc sx-mono">
-                  <span>Entrar</span>
-                  <span>→</span>
-                </span>
-              ) : (
-                <>
-                  <span className="pc sx-mono">
-                    <span>
-                      {s.percent >= 100
-                        ? "Concluído"
-                        : s.percent > 0
-                          ? "Em andamento"
-                          : plural(s.lessons.length, "aula", "aulas")}
-                    </span>
-                    <span>{s.percent}%</span>
-                  </span>
-                  <span className="sx-prog" style={{ display: "block" }}>
-                    <span style={{ width: `${s.percent}%` }} />
-                  </span>
-                </>
-              )}
+              <CoursePoster
+                course={s.course}
+                index={k}
+                percent={s.percent}
+                lessonsCount={s.lessons.length}
+              />
             </Link>
           );
         })}

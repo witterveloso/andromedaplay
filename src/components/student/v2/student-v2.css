@@ -999,3 +999,31 @@
     font-size: 12px;
   }
 }
+
+/* Card options: badge, hidden title, wide card */
+.sx-poster .badge {
+  position: absolute;
+  left: 13px;
+  top: 34px;
+  z-index: 1;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  color: #fff;
+  background: rgba(10, 10, 22, 0.55);
+  border: 1px solid rgba(190, 185, 255, 0.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 16px rgba(142, 140, 255, 0.35);
+}
+.sx-poster.wide {
+  grid-column: span 2;
+}
+.sx-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { ImageUploadCrop } from "@/components/ui/image-upload-crop";
+import { StudentCardOptions } from "@/components/admin/student-card-options";
 
 type Course = {
   id: string;
@@ -32,6 +33,11 @@ type Course = {
   card_aspect_community?: string;
   card_aspect_custom?: string | null;
   featured_format?: string;
+  poster_url?: string | null;
+  card_art_mode?: string;
+  card_show_title?: boolean;
+  card_badge?: string | null;
+  home_card_aspect?: string;
 };
 
 const defaults: Omit<Course, "id"> = {
@@ -88,6 +94,8 @@ export function CourseForm({
         cover_url: form.cover_url || null,
         logo_url: form.logo_url || null,
         custom_css: form.custom_css || null,
+        ...("poster_url" in form ? { poster_url: form.poster_url || null } : {}),
+        ...("card_badge" in form ? { card_badge: form.card_badge?.trim() || null } : {}),
       };
       if (initial) {
         const { data, error } = await supabase
@@ -314,6 +322,8 @@ export function CourseForm({
                 </button>
               </div>
             </div>
+
+            <StudentCardOptions form={form} update={update} />
 
             {/* Formato dos Cards */}
             <div className="pt-2 border-t border-border/50">
