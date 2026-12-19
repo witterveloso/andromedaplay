@@ -1,162 +1,210 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useRef, useEffect } from "react";
-import homeDesktopAsset from "@/assets/andromeda-home-desktop-v2.png.asset.json";
-import homeMobileAsset from "@/assets/andromeda-home-mobile-v2.png.asset.json";
+import { GalaxyScene } from "@/components/home/galaxy-scene";
+import homeCss from "@/components/home/home-v3.css?url";
 
-const homeDesktop = homeDesktopAsset.url;
-const homeMobile = homeMobileAsset.url;
+const WORDS = ["evoluir.", "liderar.", "comunicar.", "empreender.", "evoluir."];
 
-// Image dimensions
-const DESKTOP_IMG_W = 1672;
-const DESKTOP_IMG_H = 941;
-const MOBILE_IMG_W = 941;
-const MOBILE_IMG_H = 1672;
-
-// Button coordinates in original image pixels
-const DESKTOP_ENTRAR = { x: 132, y: 651, w: 207, h: 61 };
-const DESKTOP_PRODUTOS = { x: 383, y: 651, w: 228, h: 61 };
-const MOBILE_ENTRAR = { x: 136, y: 686, w: 313, h: 87 };
-const MOBILE_PRODUTOS = { x: 471, y: 686, w: 325, h: 87 };
+// Highlighted products, in the order of the progress bar (one every 3 s).
+const TILES = [
+  { tag: "01 / Comunidade", title: "Prosperus", to: "/produtos/prosperus" },
+  { tag: "02 / Curso", title: "Comunica Pascom", to: "/produtos/comunica-pascom" },
+  { tag: "03 / Curso", title: "Os 4 temperamentos", to: "/produtos" },
+  { tag: "04 / Agenda", title: "Lives ao vivo", to: "/produtos" },
+] as const;
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Andromeda Play — Universo do conhecimento e da evolução" },
+      { title: "Andromeda Play — Um universo para você evoluir" },
       {
         name: "description",
         content:
-          "Aprenda, evolua e acesse experiências educacionais em um único ambiente — Andromeda Play.",
+          "Cursos, mentorias e uma comunidade para sua formação pessoal, profissional e espiritual. Tudo num único lugar.",
       },
       { property: "og:title", content: "Andromeda Play" },
       {
         property: "og:description",
         content:
-          "Aprenda, evolua e acesse experiências educacionais em um único ambiente.",
+          "Cursos, mentorias e uma comunidade para sua formação pessoal, profissional e espiritual.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      { rel: "stylesheet", href: homeCss },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
+      },
     ],
   }),
   component: HomePage,
 });
 
+function Arrow() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+function RotatingWord() {
+  return (
+    <span className="ah-rot">
+      <span>
+        {WORDS.map((w, i) => (
+          <em key={i}>{w}</em>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 function HomePage() {
   const { session, loading, isAdmin, isExpert, isStudent } = useAuth();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
   const dest = isAdmin ? "/admin" : isExpert ? "/expert" : isStudent ? "/aluno" : null;
-  if (!loading && session && dest) return <Navigate to={dest} />;
-
-  const containerRef = useRef<HTMLElement>(null);
+  const redirecting = !loading && !!session && !!dest;
 
   useEffect(() => {
-    function positionHotspots() {
-      const container = containerRef.current;
-      if (!container) return;
-      const cw = container.clientWidth;
-      const ch = container.clientHeight;
+    const cv = canvasRef.current;
+    if (!cv || redirecting) return;
+    const scene = new GalaxyScene(cv, copyRef.current);
+    scene.start();
+    return () => scene.stop();
+  }, [redirecting]);
 
-      // Desktop image scaling with object-cover
-      const dScale = Math.max(cw / DESKTOP_IMG_W, ch / DESKTOP_IMG_H);
-      const dRW = DESKTOP_IMG_W * dScale;
-      const dRH = DESKTOP_IMG_H * dScale;
-      const dOX = (cw - dRW) / 2;
-      const dOY = (ch - dRH) / 2;
-
-      const dEntrar = container.querySelector<HTMLElement>('[data-hotspot="desktop-entrar"]');
-      const dProdutos = container.querySelector<HTMLElement>('[data-hotspot="desktop-produtos"]');
-      if (dEntrar) {
-        dEntrar.style.left = `${((DESKTOP_ENTRAR.x * dScale) + dOX) / cw * 100}%`;
-        dEntrar.style.top = `${((DESKTOP_ENTRAR.y * dScale) + dOY) / ch * 100}%`;
-        dEntrar.style.width = `${(DESKTOP_ENTRAR.w * dScale) / cw * 100}%`;
-        dEntrar.style.height = `${(DESKTOP_ENTRAR.h * dScale) / ch * 100}%`;
-      }
-      if (dProdutos) {
-        dProdutos.style.left = `${((DESKTOP_PRODUTOS.x * dScale) + dOX) / cw * 100}%`;
-        dProdutos.style.top = `${((DESKTOP_PRODUTOS.y * dScale) + dOY) / ch * 100}%`;
-        dProdutos.style.width = `${(DESKTOP_PRODUTOS.w * dScale) / cw * 100}%`;
-        dProdutos.style.height = `${(DESKTOP_PRODUTOS.h * dScale) / ch * 100}%`;
-      }
-
-      // Mobile image scaling with object-cover
-      const mScale = Math.max(cw / MOBILE_IMG_W, ch / MOBILE_IMG_H);
-      const mRW = MOBILE_IMG_W * mScale;
-      const mRH = MOBILE_IMG_H * mScale;
-      const mOX = (cw - mRW) / 2;
-      const mOY = (ch - mRH) / 2;
-
-      const mEntrar = container.querySelector<HTMLElement>('[data-hotspot="mobile-entrar"]');
-      const mProdutos = container.querySelector<HTMLElement>('[data-hotspot="mobile-produtos"]');
-      if (mEntrar) {
-        mEntrar.style.left = `${((MOBILE_ENTRAR.x * mScale) + mOX) / cw * 100}%`;
-        mEntrar.style.top = `${((MOBILE_ENTRAR.y * mScale) + mOY) / ch * 100}%`;
-        mEntrar.style.width = `${(MOBILE_ENTRAR.w * mScale) / cw * 100}%`;
-        mEntrar.style.height = `${(MOBILE_ENTRAR.h * mScale) / ch * 100}%`;
-      }
-      if (mProdutos) {
-        mProdutos.style.left = `${((MOBILE_PRODUTOS.x * mScale) + mOX) / cw * 100}%`;
-        mProdutos.style.top = `${((MOBILE_PRODUTOS.y * mScale) + mOY) / ch * 100}%`;
-        mProdutos.style.width = `${(MOBILE_PRODUTOS.w * mScale) / cw * 100}%`;
-        mProdutos.style.height = `${(MOBILE_PRODUTOS.h * mScale) / ch * 100}%`;
-      }
-    }
-
-    positionHotspots();
-    window.addEventListener("resize", positionHotspots);
-    // Also run after image loads to ensure container has correct size
-    const img = containerRef.current?.querySelector("img");
-    if (img) {
-      if (img.complete) {
-        positionHotspots();
-      } else {
-        img.addEventListener("load", positionHotspots);
-      }
-    }
-    return () => {
-      window.removeEventListener("resize", positionHotspots);
-      img?.removeEventListener("load", positionHotspots);
-    };
-  }, []);
+  if (redirecting) return <Navigate to={dest} />;
 
   return (
-    <section ref={containerRef} className="relative w-full min-h-screen overflow-hidden bg-black">
-      <picture>
-        <source media="(max-width: 768px)" srcSet={homeMobile} />
-        <img
-          src={homeDesktop}
-          alt="Andromeda Play - Bem-vindo ao universo do conhecimento e da evolução"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-      </picture>
+    <section className="ah">
+      <canvas ref={canvasRef} className="ah-canvas" aria-hidden="true" />
+      <div className="ah-grain" aria-hidden="true" />
+      <div className="ah-shade" aria-hidden="true" />
 
-      {/* Hotspot Entrar - Desktop */}
-      <Link
-        to="/login"
-        data-hotspot="desktop-entrar"
-        aria-label="Entrar na Andromeda Play"
-        className="hidden md:block absolute z-20"
-      />
-      {/* Hotspot Produtos - Desktop */}
-      <Link
-        to="/produtos"
-        data-hotspot="desktop-produtos"
-        aria-label="Ver produtos da Andromeda Play"
-        className="hidden md:block absolute z-20"
-      />
+      <header className="ah-header">
+        <Link to="/" className="ah-brand" aria-label="Andromeda Play, início">
+          <img src="/andromeda-mark-v3.png" alt="" />
+          <span>
+            Andromeda <span>Play</span>
+          </span>
+        </Link>
+        <nav className="ah-pill" aria-label="Principal">
+          <Link to="/produtos">Produtos</Link>
+          <Link to="/produtos/prosperus">Comunidade</Link>
+          <Link to="/produtos/comunica-pascom">Comunica Pascom</Link>
+        </nav>
+        <div className="ah-actions">
+          <Link to="/login" className="ah-login">
+            Entrar
+          </Link>
+          <Link to="/login" className="ah-b1">
+            Começar agora{" "}
+            <i>
+              <Arrow />
+            </i>
+          </Link>
+        </div>
+        <Link to="/login" className="ah-b2 ah-login-m">
+          Entrar
+        </Link>
+      </header>
 
-      {/* Hotspot Entrar - Mobile */}
-      <Link
-        to="/login"
-        data-hotspot="mobile-entrar"
-        aria-label="Entrar na Andromeda Play"
-        className="block md:hidden absolute z-20"
-      />
-      {/* Hotspot Produtos - Mobile */}
-      <Link
-        to="/produtos"
-        data-hotspot="mobile-produtos"
-        aria-label="Ver produtos da Andromeda Play"
-        className="block md:hidden absolute z-20"
-      />
+      <div className="ah-label ah-mono" aria-hidden="true">
+        <i />
+        M31 · Andrômeda
+        <br />
+        2,5 mi anos-luz
+      </div>
+
+      <div className="ah-copy" ref={copyRef}>
+        <div className="ah-copy-l">
+          <p className="ah-eyebrow ah-mono">
+            <span className="ah-dot" />
+            <span className="d">Plataforma de formação · cursos, mentorias e comunidade</span>
+            <span className="m">Cursos · mentorias · comunidade</span>
+          </p>
+          <h1>
+            <span className="ah-sr">
+              Um universo para você evoluir, liderar, comunicar e empreender.
+            </span>
+            <span className="ah-h1d" aria-hidden="true">
+              <span className="ah-ln">
+                <span style={{ ["--d" as string]: ".55s" }}>Um universo para</span>
+              </span>
+              <span className="ah-ln">
+                <span style={{ ["--d" as string]: ".68s" }}>
+                  você <RotatingWord />
+                </span>
+              </span>
+            </span>
+            <span className="ah-h1m" aria-hidden="true">
+              <span className="ah-ln">
+                <span style={{ ["--d" as string]: ".55s" }}>Um universo</span>
+              </span>
+              <span className="ah-ln">
+                <span style={{ ["--d" as string]: ".65s" }}>para você</span>
+              </span>
+              <span className="ah-ln">
+                <span style={{ ["--d" as string]: ".75s" }}>
+                  <RotatingWord />
+                </span>
+              </span>
+            </span>
+          </h1>
+        </div>
+        <div className="ah-copy-r">
+          <p className="ah-lead">
+            Cursos, mentorias e uma comunidade para sua formação pessoal, profissional e espiritual.{" "}
+            <span className="d">Tudo num único lugar.</span>
+          </p>
+          <div className="ah-cta">
+            <Link to="/login" className="ah-b1">
+              Começar agora{" "}
+              <i>
+                <Arrow />
+              </i>
+            </Link>
+            <Link to="/produtos" className="ah-b2">
+              <span className="d">Ver produtos</span>
+              <span className="m">Produtos</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <nav className="ah-tiles" aria-label="Destaques">
+        {TILES.map((t, i) => (
+          <Link
+            key={t.title}
+            to={t.to}
+            className="ah-tile"
+            style={{ ["--d" as string]: `${1.35 + i * 0.1}s`, ["--p" as string]: `${3 + i * 3}s` }}
+          >
+            <span className="ah-tile-t">
+              <small className="ah-mono">{t.tag}</small>
+              <b>{t.title}</b>
+            </span>
+            <span className="ah-ar">
+              <Arrow />
+            </span>
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }
