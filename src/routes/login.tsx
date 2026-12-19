@@ -1,17 +1,25 @@
 import { createFileRoute, useNavigate, Navigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
 import { signupWithInvitation } from "@/lib/auth-access.functions";
 import loginDesktop from "@/assets/andromeda-login-desktop.png.asset.json";
-import homeMobile from "@/assets/andromeda-home-mobile.png.asset.json";
+import { GalaxyScene } from "@/components/home/galaxy-scene";
+import homeCss from "@/components/home/home-v3.css?url";
+import loginCss from "@/components/home/login-v3.css?url";
 
 type LoginSearch = { mode?: "signin" | "signup"; email?: string };
 
@@ -26,17 +34,17 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Acesse sua conta na Andromeda Play." },
       { property: "og:image", content: loginDesktop.url },
     ],
+    links: [
+      { rel: "stylesheet", href: homeCss },
+      { rel: "stylesheet", href: loginCss },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
+      },
+    ],
   }),
   component: LoginPage,
 });
-
-const hotspotBase =
-  "absolute z-30 flex items-center justify-center bg-transparent border-0 outline-none appearance-none cursor-pointer pointer-events-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:opacity-60";
-
-// Transparent inputs that visually belong to the artwork.
-// Font sizes are container-query based so they scale with the frame.
-const inputBase =
-  "absolute inset-0 w-full h-full bg-transparent border-0 outline-none ring-0 text-white placeholder:text-transparent focus:outline-none focus:ring-0 caret-white";
 
 function LoginPage() {
   const { session, loading, isAdmin, isExpert, isStudent } = useAuth();
@@ -64,7 +72,19 @@ function LoginPage() {
     if (!loading && session && dest) navigate({ to: dest });
   }, [loading, session, dest, navigate]);
 
-  if (!loading && session && dest) return <Navigate to={dest} />;
+  const redirecting = !loading && !!session && !!dest;
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const cv = canvasRef.current;
+    if (!cv || redirecting) return;
+    const scene = new GalaxyScene(cv, cardRef.current, { cx: 0.68, cy: 0.5 });
+    scene.start();
+    return () => scene.stop();
+  }, [redirecting]);
+
+  if (redirecting) return <Navigate to={dest} />;
 
   async function handleSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -83,7 +103,10 @@ function LoginPage() {
     setSubmitting(true);
     try {
       await signupFn({ data: { email: normalizedEmail, password, full_name: name } });
-      const { error: signErr } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+      const { error: signErr } = await supabase.auth.signInWithPassword({
+        email: normalizedEmail,
+        password,
+      });
       if (signErr) throw signErr;
       toast.success("Conta criada com sucesso");
       setSignupOpen(false);
@@ -106,214 +129,120 @@ function LoginPage() {
     setForgotEmail("");
   }
 
-  // Font scales with the frame width via container queries.
-  const inputFont = { fontSize: "clamp(12px, 1.15cqw, 16px)", paddingLeft: "12%", paddingRight: "12%" } as const;
-
   return (
-    <main className="relative h-[100svh] w-screen overflow-hidden bg-black">
-      {/* DESKTOP frame — image sized to viewport preserving aspect ratio */}
-      <div className="absolute inset-0 hidden md:grid place-items-center">
-        <div
-          className="relative"
-          style={{
-            aspectRatio: "1672 / 941",
-            width: `min(100vw, 100svh * (1672/941))`,
-            height: `min(100svh, 100vw * (941/1672))`,
-            backgroundImage: `url(${loginDesktop.url})`,
-            backgroundSize: "100% 100%",
-            backgroundRepeat: "no-repeat",
-            containerType: "inline-size",
-          }}
-          aria-label="Andromeda Play — Entrar"
-        >
-          <form onSubmit={handleSignIn} className="absolute inset-0 pointer-events-none" autoComplete="on">
-            {/* Criar conta — top right pill */}
-            <button
-              type="button"
-              onClick={() => setSignupOpen(true)}
-              aria-label="Criar conta"
-              className={hotspotBase}
-              style={{ top: "3.5%", right: "2%", width: "13%", height: "7.5%" }}
-            />
+    <main className="ah al">
+      <canvas ref={canvasRef} className="ah-canvas" aria-hidden="true" />
+      <div className="ah-grain" aria-hidden="true" />
+      <div className="ah-shade" aria-hidden="true" />
 
-            {/* Email field */}
-            <div
-              className="absolute z-20 pointer-events-auto overflow-hidden rounded-md"
-              style={{ top: "42.5%", left: "14.4%", width: "27.5%", height: "8%" }}
-            >
-              {/* Mask the artwork placeholder when focused/filled */}
-              <div
-                aria-hidden
-                className={`absolute inset-0 transition-opacity duration-150 ${email ? "opacity-100" : "opacity-0 focus-within:opacity-100"}`}
-                style={{ background: "rgba(8,10,24,0.78)", backdropFilter: "blur(6px)" }}
-              />
+      <header className="ah-header">
+        <Link to="/" className="ah-brand" aria-label="Andromeda Play, início">
+          <img src="/andromeda-mark-v3.png" alt="" />
+          <span>
+            Andromeda <span>Play</span>
+          </span>
+        </Link>
+        <Link to="/" className="al-back">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 12H5M11 18l-6-6 6-6" />
+          </svg>
+          Voltar ao início
+        </Link>
+      </header>
+
+      <div className="al-card" ref={cardRef}>
+        <p className="al-eyebrow ah-mono">
+          <span className="ah-dot" />
+          Área do aluno
+        </p>
+        <h2 className="al-title">
+          Bem-vindo <em>de volta.</em>
+        </h2>
+        <p className="al-sub">Entre para continuar seus cursos, mentorias e a comunidade.</p>
+
+        <form onSubmit={handleSignIn} className="al-form" autoComplete="on">
+          <div className="al-field">
+            <label htmlFor="l-email">E-mail</label>
+            <div className="al-input">
               <input
+                id="l-email"
                 type="email"
                 required
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                aria-label="Email"
-                className={inputBase}
-                style={inputFont}
-                onFocus={(e) => {
-                  const mask = e.currentTarget.previousElementSibling as HTMLElement | null;
-                  if (mask) mask.style.opacity = "1";
-                }}
-                onBlur={(e) => {
-                  const mask = e.currentTarget.previousElementSibling as HTMLElement | null;
-                  if (mask && !email) mask.style.opacity = "0";
-                }}
+                placeholder="seu@email.com"
               />
             </div>
-
-            {/* Password field */}
-            <div
-              className="absolute z-20 pointer-events-auto overflow-hidden rounded-md"
-              style={{ top: "55.3%", left: "14.4%", width: "27.5%", height: "8%" }}
-            >
-              <div
-                aria-hidden
-                className={`absolute inset-0 transition-opacity duration-150 ${password ? "opacity-100" : "opacity-0"}`}
-                style={{ background: "rgba(8,10,24,0.78)", backdropFilter: "blur(6px)" }}
-              />
+          </div>
+          <div className="al-field">
+            <label htmlFor="l-pwd">Senha</label>
+            <div className="al-input pwd">
               <input
+                id="l-pwd"
                 type={showPwd ? "text" : "password"}
                 required
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                aria-label="Senha"
-                className={inputBase}
-                style={inputFont}
-                onFocus={(e) => {
-                  const mask = e.currentTarget.previousElementSibling as HTMLElement | null;
-                  if (mask) mask.style.opacity = "1";
-                }}
-                onBlur={(e) => {
-                  const mask = e.currentTarget.previousElementSibling as HTMLElement | null;
-                  if (mask && !password) mask.style.opacity = "0";
-                }}
+                placeholder="Sua senha"
               />
-              {/* Invisible hotspot over the artwork's reveal-password eye */}
               <button
                 type="button"
+                className="al-eye"
                 onClick={() => setShowPwd((s) => !s)}
                 aria-label={showPwd ? "Ocultar senha" : "Mostrar senha"}
-                className={hotspotBase}
-                style={{ top: "24%", left: "89%", width: "7%", height: "28%" }}
-              />
+              >
+                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-
-            {/* Esqueci minha senha */}
-            <button
-              type="button"
-              onClick={() => { setForgotEmail(email); setForgotOpen(true); }}
-              aria-label="Esqueci minha senha"
-              className={hotspotBase}
-              style={{ top: "65.9%", left: "30.5%", width: "11.4%", height: "3.5%" }}
-            />
-
-            {/* Entrar — main */}
-            <button
-              type="submit"
-              disabled={submitting}
-              aria-label="Entrar"
-              className={hotspotBase}
-              style={{ top: "70.7%", left: "14.4%", width: "27.5%", height: "8.5%" }}
-            />
-
-            {/* Criar conta — secondary */}
-            <button
-              type="button"
-              onClick={() => setSignupOpen(true)}
-              aria-label="Criar conta"
-              className={hotspotBase}
-              style={{ top: "80.5%", left: "14.4%", width: "27.5%", height: "9.5%" }}
-            />
-          </form>
-        </div>
-      </div>
-
-      {/* MOBILE frame with artwork backdrop + visible card */}
-      <div className="absolute inset-0 grid place-items-center md:hidden">
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${homeMobile.url})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundRepeat: "no-repeat",
-          }}
-          aria-hidden
-        />
-        <div className="relative z-10 w-full max-w-sm px-6">
-          <div className="space-y-4 rounded-2xl border border-white/15 bg-black/60 p-6 backdrop-blur-xl">
-            <h2 className="text-center text-2xl font-semibold text-white">Entrar</h2>
-            <form onSubmit={handleSignIn} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="m-email" className="text-white/90">E-mail</Label>
-                <Input
-                  id="m-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seu@email.com"
-                  className="border-white/15 bg-white/5 text-white placeholder:text-white/40"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="m-pwd" className="text-white/90">Senha</Label>
-                <div className="relative">
-                  <Input
-                    id="m-pwd"
-                    type={showPwd ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="border-white/15 bg-white/5 pr-10 text-white placeholder:text-white/40"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPwd((s) => !s)}
-                    aria-label={showPwd ? "Ocultar senha" : "Mostrar senha"}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-white/70"
-                  >
-                    {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setForgotEmail(email); setForgotOpen(true); }}
-                  className="ml-auto block text-xs text-white/70 underline-offset-2 hover:underline"
-                >
-                  Esqueci minha senha
-                </button>
-              </div>
-              <Button
-                type="submit"
-                disabled={submitting}
-                className="w-full border-0 font-semibold text-white"
-                style={{ background: "var(--gradient-cosmic, linear-gradient(90deg,#3B6BFF,#8A5BFF))" }}
-              >
-                {submitting ? "Entrando…" : "Entrar"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSignupOpen(true)}
-                className="w-full border-white/20 bg-transparent text-white hover:bg-white/10"
-              >
-                Criar conta
-              </Button>
-            </form>
-            <p className="text-center text-xs text-white/60">
-              <Link to="/" className="hover:text-white">← Voltar</Link>
-            </p>
           </div>
-        </div>
+          <div className="al-row">
+            <button
+              type="button"
+              className="al-link"
+              onClick={() => {
+                setForgotEmail(email);
+                setForgotOpen(true);
+              }}
+            >
+              Esqueci minha senha
+            </button>
+          </div>
+          <button type="submit" disabled={submitting} className="ah-b1 al-submit">
+            {submitting ? "Entrando…" : "Entrar"}
+            <i>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </i>
+          </button>
+          <div className="al-or ah-mono">ou</div>
+          <button type="button" className="ah-b2 al-signup" onClick={() => setSignupOpen(true)}>
+            Criar conta
+          </button>
+        </form>
+        <p className="al-note">Use o e-mail liberado pelo seu produtor.</p>
       </div>
 
       <h1 className="sr-only">Entrar na Andromeda Play</h1>
@@ -323,22 +252,41 @@ function LoginPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Criar conta</DialogTitle>
-            <DialogDescription>
-              Use o e-mail liberado pelo seu produtor.
-            </DialogDescription>
+            <DialogDescription>Use o e-mail liberado pelo seu produtor.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSignUp} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="s-name">Nome</Label>
-              <Input id="s-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" />
+              <Input
+                id="s-name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Seu nome"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="s-email">E-mail</Label>
-              <Input id="s-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" />
+              <Input
+                id="s-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="seu@email.com"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="s-pwd">Senha</Label>
-              <Input id="s-pwd" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" />
+              <Input
+                id="s-pwd"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+              />
             </div>
             <Button type="submit" disabled={submitting} className="w-full">
               {submitting ? "Criando…" : "Criar conta"}

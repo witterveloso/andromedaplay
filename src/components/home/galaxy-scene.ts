@@ -108,7 +108,17 @@ export class GalaxyScene {
   private sy = -9999;
   private mAmt = 0;
 
-  constructor(canvas: HTMLCanvasElement, copy: HTMLElement | null) {
+  private desktop: Layout;
+  private built = false;
+
+  // `copy` is the text block the logo must stay above on phones.
+  // `desktopPlacement` moves the galaxy on wide screens (fractions of width and height).
+  constructor(
+    canvas: HTMLCanvasElement,
+    copy: HTMLElement | null,
+    desktopPlacement?: { cx: number; cy: number },
+  ) {
+    this.desktop = desktopPlacement ? { ...DESKTOP, ...desktopPlacement } : DESKTOP;
     this.cv = canvas;
     this.ctx = canvas.getContext("2d")!;
     this.root = canvas.parentElement ?? canvas;
@@ -289,8 +299,9 @@ export class GalaxyScene {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const W = cv.clientWidth || 1,
       H = cv.clientHeight || 1;
-    const next = W < MOBILE_BREAKPOINT ? MOBILE : DESKTOP;
-    if (next !== this.layout || !this.P) {
+    const next = W < MOBILE_BREAKPOINT ? MOBILE : this.desktop;
+    if (next !== this.layout || !this.built) {
+      this.built = true;
       this.layout = next;
       this.build();
     }
@@ -309,7 +320,7 @@ export class GalaxyScene {
         : H * 0.48;
       const top = 78,
         room = copyTop - 16 - top;
-      if (room < S * 0.97) S = Math.max(120, room / 0.97);
+      if (room < S * 0.97) S = Math.max(100, room / 0.97);
       this.S = S;
       this.GR = L.gr * u * (S / (L.s * u));
       this.cx = W * L.cx;
