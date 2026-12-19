@@ -1,14 +1,36 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { Home, LayoutGrid, MessageCircle, UserRound } from "lucide-react";
 
-// Frame of the student area: fixed side menu on wide screens, bottom bar on phones.
+// Frame of the student area, in the same visual language as the public home:
+// a still starfield behind everything, a glass rail on wide screens and a glass bar on phones.
 
 type Props = {
   active: "home" | "courses" | "community" | "profile";
   communitySlug?: string | null;
   children: ReactNode;
 };
+
+const Sky = memo(function Sky() {
+  // Fixed, seeded starfield: the same stars on every visit, drawn once.
+  let x = 7;
+  const r = () => ((x = (x * 16807) % 2147483647), x / 2147483647);
+  const stars = Array.from({ length: 220 }, () => ({
+    cx: r() * 1600,
+    cy: r() * 1000,
+    r: r() < 0.92 ? 0.4 + r() * 0.6 : 1 + r() * 0.8,
+    o: 0.15 + r() * 0.6,
+  }));
+  return (
+    <div className="sx-sky" aria-hidden="true">
+      <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+        {stars.map((s, i) => (
+          <circle key={i} cx={s.cx} cy={s.cy} r={s.r} fill="#dfe5ff" opacity={s.o} />
+        ))}
+      </svg>
+    </div>
+  );
+});
 
 export function StudentShell({ active, communitySlug, children }: Props) {
   const items = [
@@ -26,61 +48,42 @@ export function StudentShell({ active, communitySlug, children }: Props) {
     },
   ] as const;
 
-  const itemClass = (on: boolean) =>
-    `flex flex-col items-center gap-1.5 rounded-2xl text-[11px] transition-colors ${
-      on
-        ? "bg-[#1A1A26] font-extrabold text-white"
-        : "font-bold text-[#A3A3B8] hover:bg-[#1A1A26] hover:text-white"
-    }`;
-
-  const render = (it: (typeof items)[number], cls: string) => {
-    const on = active === it.id;
+  const render = (it: (typeof items)[number]) => {
+    const cls = `sx-nav${active === it.id ? " on" : ""}`;
     const Icon = it.icon;
     const inner = (
       <>
-        <Icon className={`h-[22px] w-[22px] ${on ? "text-[#B5A4FF]" : ""}`} strokeWidth={2} />
+        <Icon strokeWidth={1.6} />
         {it.label}
       </>
     );
     if ("slug" in it) {
       return (
-        <Link
-          key={it.id}
-          to="/aluno/c/$slug"
-          params={{ slug: it.slug }}
-          className={`${itemClass(on)} ${cls}`}
-        >
+        <Link key={it.id} to="/aluno/c/$slug" params={{ slug: it.slug }} className={cls}>
           {inner}
         </Link>
       );
     }
     return (
-      <Link key={it.id} to={it.to} hash={it.hash} className={`${itemClass(on)} ${cls}`}>
+      <Link key={it.id} to={it.to} hash={it.hash} className={cls}>
         {inner}
       </Link>
     );
   };
 
   return (
-    <div className="andromeda-cinema min-h-screen w-full bg-[#09090F] text-[#F4F4F8] font-cinema-body">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-24 flex-col items-center gap-1.5 border-r border-white/[0.06] bg-[#0C0C14] px-2.5 py-5 md:flex">
-        <Link
-          to="/aluno"
-          aria-label="Andromeda Play — início"
-          className="mb-4 grid h-12 w-12 place-items-center"
-        >
-          <img src="/andromeda-mark-v3.png" alt="" className="w-12" />
+    <div className="sx">
+      <Sky />
+      <div className="sx-grain" aria-hidden="true" />
+      <aside className="sx-rail">
+        <Link to="/aluno" aria-label="Andromeda Play — início" className="brand">
+          <img src="/andromeda-mark-v3.png" alt="" />
         </Link>
-        {items.map((it) => render(it, "w-[76px] py-2.5"))}
+        {items.map(render)}
       </aside>
-
-      <div className="min-w-0 pb-24 md:pb-0 md:pl-24">{children}</div>
-
-      <nav
-        aria-label="Navegação"
-        className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-white/[0.06] bg-[#0C0C14]/95 px-2 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 backdrop-blur md:hidden"
-      >
-        {items.map((it) => render(it, "min-w-[68px] py-1.5"))}
+      <div className="sx-body">{children}</div>
+      <nav aria-label="Navegação" className="sx-bar">
+        {items.map(render)}
       </nav>
     </div>
   );
