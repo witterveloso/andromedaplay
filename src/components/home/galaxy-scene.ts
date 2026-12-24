@@ -22,8 +22,8 @@ const DESKTOP: Layout = {
   gr: 56,
   n: 4400,
   stars: 420,
-  mouse: true,
-  mr: 110,
+  mouse: false,
+  mr: 0,
 };
 const MOBILE: Layout = {
   mobile: true,
