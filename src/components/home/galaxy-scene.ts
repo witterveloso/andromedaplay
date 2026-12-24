@@ -326,7 +326,7 @@ export class GalaxyScene {
       this.cx = W * L.cx;
       this.cy = Math.min(H * L.cy, top + S * 0.5 + Math.max(0, (room - S * 0.97) / 2));
     } else {
-      const u = Math.max(H / 100, 8.2);
+      const u = Math.max(H / 100, 6);
       this.S = L.s * u;
       this.GR = L.gr * u;
       this.cx = W * L.cx;

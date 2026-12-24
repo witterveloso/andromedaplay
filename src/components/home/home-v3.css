@@ -2,12 +2,12 @@
 .ah {
   position: relative;
   height: 100svh;
-  min-height: 820px;
+  min-height: 560px;
   overflow: hidden;
   background: #030307;
   color: #fff;
   font-family: "Geist", system-ui, sans-serif;
-  --u: max(1vh, 8.2px);
+  --u: max(1vh, 6px);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ah a {
@@ -289,7 +289,7 @@
 .ah h1 {
   margin: 0;
   font-weight: 500;
-  font-size: clamp(54px, 5.6vw, 92px);
+  font-size: clamp(44px, min(5.6vw, 9.5vh), 92px);
   line-height: 1;
   letter-spacing: -0.055em;
   color: #f6f7fb;
@@ -459,7 +459,7 @@
 /* Phones and small tablets */
 @media (max-width: 899px) {
   .ah {
-    min-height: 640px;
+    min-height: 560px;
   }
   .ah-header {
     padding: 18px 20px;
