@@ -474,18 +474,6 @@ export class GalaxyScene {
         c.fillRect(P.x[i] - s / 2, P.y[i] - s / 2, s, s);
       }
     }
-    const fa = mOf(0.45),
-      fx = cx + 0.24 * S,
-      fy = cy + 0.07 * S,
-      fr = S * 0.085 * (0.92 + 0.08 * Math.sin(t * 2.0944));
-    if (fa > 0.02) {
-      const f = c.createRadialGradient(fx, fy, 0, fx, fy, fr);
-      f.addColorStop(0, "rgba(255,255,255," + 0.9 * fa + ")");
-      f.addColorStop(0.25, "rgba(160,190,255," + 0.5 * fa + ")");
-      f.addColorStop(1, "rgba(100,120,255,0)");
-      c.fillStyle = f;
-      c.fillRect(fx - fr, fy - fr, fr * 2, fr * 2);
-    }
     if (useM) {
       const h = c.createRadialGradient(mx, my, 0, mx, my, MR * 1.3);
       h.addColorStop(0, "rgba(120,140,255," + 0.1 * this.mAmt + ")");

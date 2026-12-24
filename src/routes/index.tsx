@@ -109,9 +109,6 @@ function HomePage() {
           <Link to="/produtos/comunica-pascom">Comunica Pascom</Link>
         </nav>
         <div className="ah-actions">
-          <Link to="/login" className="ah-login">
-            Entrar
-          </Link>
           <Link to="/login" className="ah-b1">
             Começar agora{" "}
             <i>
@@ -119,9 +116,6 @@ function HomePage() {
             </i>
           </Link>
         </div>
-        <Link to="/login" className="ah-b2 ah-login-m">
-          Entrar
-        </Link>
       </header>
 
       <div className="ah-label ah-mono" aria-hidden="true">
