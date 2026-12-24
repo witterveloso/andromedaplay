@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-const EXTERNAL_URL = "https://comunica-pascom-pro.lovable.app";
+const EXTERNAL_URL = "https://comunicapascom.com.br/";
 
 export const Route = createFileRoute("/produtos/comunica-pascom")({
   head: () => ({
