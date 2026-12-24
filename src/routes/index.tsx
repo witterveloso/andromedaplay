@@ -6,14 +6,6 @@ import homeCss from "@/components/home/home-v3.css?url";
 
 const WORDS = ["evoluir.", "liderar.", "comunicar.", "empreender.", "evoluir."];
 
-// Highlighted products, in the order of the progress bar (one every 3 s).
-const TILES = [
-  { tag: "01 / Comunidade", title: "Prosperus", to: "/produtos/prosperus" },
-  { tag: "02 / Curso", title: "Comunica Pascom", to: "/produtos/comunica-pascom" },
-  { tag: "03 / Curso", title: "Os 4 temperamentos", to: "/produtos" },
-  { tag: "04 / Agenda", title: "Lives ao vivo", to: "/produtos" },
-] as const;
-
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -181,24 +173,6 @@ function HomePage() {
         </div>
       </div>
 
-      <nav className="ah-tiles" aria-label="Destaques">
-        {TILES.map((t, i) => (
-          <Link
-            key={t.title}
-            to={t.to}
-            className="ah-tile"
-            style={{ ["--d" as string]: `${1.35 + i * 0.1}s`, ["--p" as string]: `${3 + i * 3}s` }}
-          >
-            <span className="ah-tile-t">
-              <small className="ah-mono">{t.tag}</small>
-              <b>{t.title}</b>
-            </span>
-            <span className="ah-ar">
-              <Arrow />
-            </span>
-          </Link>
-        ))}
-      </nav>
     </section>
   );
 }
